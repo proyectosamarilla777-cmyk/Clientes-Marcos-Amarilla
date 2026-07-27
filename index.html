@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tablero de Cobertura Estratégica - 60 Días</title>
+  <style>
+    :root{
+      --bg:#f4f7fb; --card:#fff; --text:#172033; --muted:#6b7280;
+      --border:#dfe5ee; --accent:#155aa0; --accent2:#e9f2fb;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}
+    .wrap{max-width:1500px;margin:auto;padding:24px}
+    h1{margin:0 0 6px;font-size:28px}
+    .sub{color:var(--muted);margin-bottom:22px}
+    .grid{display:grid;gap:14px}
+    .kpis{grid-template-columns:repeat(6,1fr)}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px}
+    .metric small{display:block;color:var(--muted);margin-bottom:8px}
+    .metric strong{font-size:30px}
+    .progress{height:12px;background:#e6ebf2;border-radius:999px;overflow:hidden}
+    .progress > div{height:100%;background:var(--accent);width:0}
+    .row{display:flex;gap:14px;align-items:center;justify-content:space-between}
+    .two{grid-template-columns:1fr 1fr}
+    .filters{grid-template-columns:2fr 1fr 1fr auto}
+    input,select,button{
+      font:inherit;border:1px solid var(--border);border-radius:10px;padding:9px 10px;background:white
+    }
+    button{cursor:pointer}
+    .primary{background:var(--accent);color:white;border-color:var(--accent)}
+    table{width:100%;border-collapse:collapse;min-width:1150px}
+    th,td{border-bottom:1px solid var(--border);padding:9px;text-align:left;vertical-align:top}
+    th{background:#f8fafc;position:sticky;top:0}
+    .table-wrap{overflow:auto;max-height:62vh}
+    .check{text-align:center}
+    .status{color:var(--muted);font-size:14px}
+    @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.filters{grid-template-columns:1fr 1fr}}
+    @media(max-width:700px){.wrap{padding:12px}.kpis,.two,.filters{grid-template-columns:1fr}.row{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Plan Estratégico de Cobertura de Cartera</h1>
+  <div class="sub">60 días · Marcos Amarilla · 71 clientes</div>
+
+  <section class="grid kpis">
+    <div class="card metric"><small>Clientes</small><strong id="kTotal">71</strong></div>
+    <div class="card metric"><small>Contactados</small><strong id="kContactados">0</strong></div>
+    <div class="card metric"><small>Reuniones</small><strong id="kReuniones">0</strong></div>
+    <div class="card metric"><small>Oportunidades</small><strong id="kOportunidades">0</strong></div>
+    <div class="card metric"><small>Cotizaciones</small><strong id="kCotizaciones">0</strong></div>
+    <div class="card metric"><small>Cobertura</small><strong id="kCobertura">0%</strong></div>
+  </section>
+
+  <section class="card" style="margin-top:14px">
+    <div class="row">
+      <div><strong>Avance de cobertura</strong><div class="status">Meta: 100% de la cartera en 60 días</div></div>
+      <strong id="avanceTexto">0 de 71</strong>
+    </div>
+    <div class="progress" style="margin-top:12px"><div id="avanceBarra"></div></div>
+  </section>
+
+  <section class="grid two" style="margin-top:14px">
+    <div class="card">
+      <strong>Plan de 60 días</strong>
+      <p>Semana 1: organización y contacto inicial</p>
+      <p>Semana 2: agendamiento</p>
+      <p>Semanas 3–4: reuniones y relevamientos</p>
+      <p>Semana 5: detección de oportunidades</p>
+      <p>Semana 6: cotizaciones</p>
+      <p>Semana 7: seguimientos</p>
+      <p>Semana 8: cierre de cobertura</p>
+    </div>
+    <div class="card">
+      <strong>Criterio de gestión</strong>
+      <p>Priorizar reuniones agendadas, evitar visitas sin propósito y asegurar que cada cuenta termine con una próxima acción definida y registrada en Bitrix.</p>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:14px">
+    <div class="grid filters">
+      <input id="buscar" placeholder="Buscar cliente o próxima acción">
+      <select id="filEstado">
+        <option value="">Todos los estados</option>
+        <option>No contactado</option><option>Contactado</option><option>Reunión agendada</option>
+        <option>Reunión realizada</option><option>Oportunidad detectada</option><option>Cotización emitida</option>
+      </select>
+      <select id="filPrioridad">
+        <option value="">Todas las prioridades</option><option>Alta</option><option>Media</option><option>Baja</option>
+      </select>
+      <button id="limpiar">Limpiar</button>
+    </div>
+
+    <div class="table-wrap" style="margin-top:14px">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Cliente</th><th>Prioridad</th><th>Estado</th><th>Contacto</th>
+            <th>Reunión</th><th>Oportunidad</th><th>Cotización</th><th>Próxima acción</th><th>Fecha</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="row" style="margin-top:14px">
+    <div>
+      <button class="primary" id="exportar">Exportar CSV</button>
+      <button id="reiniciar">Reiniciar</button>
+    </div>
+    <div id="mensaje" class="status"></div>
+  </div>
+</div>
+
+<script>
+const estados=['No contactado','Contactado','Reunión agendada','Reunión realizada','Oportunidad detectada','Cotización emitida'];
+const prioridades=['Alta','Media','Baja'];
+const storageKey='tableroProtek60Dias';
+let clientes=JSON.parse(localStorage.getItem(storageKey)||'null')||Array.from({length:71},(_,i)=>({
+ id:i+1,nombre:`Cliente ${i+1}`,prioridad:i<15?'Alta':i<45?'Media':'Baja',
+ estado:'No contactado',contacto:false,reunion:false,oportunidad:false,cotizacion:false,
+ proximaAccion:'',fecha:''
+}));
+
+const tbody=document.getElementById('tbody');
+const buscar=document.getElementById('buscar');
+const filEstado=document.getElementById('filEstado');
+const filPrioridad=document.getElementById('filPrioridad');
+
+function esc(v){return String(v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function opts(arr,val){return arr.map(x=>`<option ${x===val?'selected':''}>${x}</option>`).join('')}
+function guardar(){localStorage.setItem(storageKey,JSON.stringify(clientes));document.getElementById('mensaje').textContent='Cambios guardados en este navegador.'}
+
+function render(){
+ const q=buscar.value.toLowerCase().trim();
+ const lista=clientes.filter(c=>(!q||c.nombre.toLowerCase().includes(q)||c.proximaAccion.toLowerCase().includes(q))
+   &&(!filEstado.value||c.estado===filEstado.value)&&(!filPrioridad.value||c.prioridad===filPrioridad.value));
+ tbody.innerHTML=lista.map(c=>`
+ <tr>
+  <td>${c.id}</td>
+  <td><input data-id="${c.id}" data-f="nombre" value="${esc(c.nombre)}"></td>
+  <td><select data-id="${c.id}" data-f="prioridad">${opts(prioridades,c.prioridad)}</select></td>
+  <td><select data-id="${c.id}" data-f="estado">${opts(estados,c.estado)}</select></td>
+  <td class="check"><input type="checkbox" data-id="${c.id}" data-f="contacto" ${c.contacto?'checked':''}></td>
+  <td class="check"><input type="checkbox" data-id="${c.id}" data-f="reunion" ${c.reunion?'checked':''}></td>
+  <td class="check"><input type="checkbox" data-id="${c.id}" data-f="oportunidad" ${c.oportunidad?'checked':''}></td>
+  <td class="check"><input type="checkbox" data-id="${c.id}" data-f="cotizacion" ${c.cotizacion?'checked':''}></td>
+  <td><input data-id="${c.id}" data-f="proximaAccion" value="${esc(c.proximaAccion)}" placeholder="Llamar, visitar, cotizar..."></td>
+  <td><input type="date" data-id="${c.id}" data-f="fecha" value="${c.fecha}"></td>
+ </tr>`).join('');
+ actualizar();
+}
+
+function actualizar(){
+ const contactados=clientes.filter(c=>c.contacto||c.estado!=='No contactado').length;
+ const reuniones=clientes.filter(c=>c.reunion||['Reunión realizada','Oportunidad detectada','Cotización emitida'].includes(c.estado)).length;
+ const oportunidades=clientes.filter(c=>c.oportunidad||['Oportunidad detectada','Cotización emitida'].includes(c.estado)).length;
+ const cotizaciones=clientes.filter(c=>c.cotizacion||c.estado==='Cotización emitida').length;
+ const cobertura=Math.round(contactados/clientes.length*100);
+ kTotal.textContent=clientes.length;kContactados.textContent=contactados;kReuniones.textContent=reuniones;
+ kOportunidades.textContent=oportunidades;kCotizaciones.textContent=cotizaciones;kCobertura.textContent=cobertura+'%';
+ avanceTexto.textContent=`${contactados} de ${clientes.length}`;avanceBarra.style.width=cobertura+'%';
+}
+
+tbody.addEventListener('input',e=>{
+ const c=clientes.find(x=>x.id===Number(e.target.dataset.id)); if(!c)return;
+ const f=e.target.dataset.f;c[f]=e.target.type==='checkbox'?e.target.checked:e.target.value;
+ if(f==='estado'){
+  if(c.estado!=='No contactado')c.contacto=true;
+  if(['Reunión realizada','Oportunidad detectada','Cotización emitida'].includes(c.estado))c.reunion=true;
+  if(['Oportunidad detectada','Cotización emitida'].includes(c.estado))c.oportunidad=true;
+  if(c.estado==='Cotización emitida')c.cotizacion=true;
+  render();
+ } else actualizar();
+ guardar();
+});
+[buscar,filEstado,filPrioridad].forEach(x=>x.addEventListener('input',render));
+limpiar.addEventListener('click',()=>{buscar.value='';filEstado.value='';filPrioridad.value='';render()});
+reiniciar.addEventListener('click',()=>{
+ if(!confirm('¿Reiniciar todo el tablero?'))return;
+ localStorage.removeItem(storageKey);location.reload();
+});
+exportar.addEventListener('click',()=>{
+ const h=['ID','Cliente','Prioridad','Estado','Contacto','Reunión','Oportunidad','Cotización','Próxima acción','Fecha'];
+ const rows=clientes.map(c=>[c.id,c.nombre,c.prioridad,c.estado,c.contacto?'Sí':'No',c.reunion?'Sí':'No',c.oportunidad?'Sí':'No',c.cotizacion?'Sí':'No',c.proximaAccion,c.fecha]);
+ const csv=[h,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='tablero_cobertura_60_dias.csv';a.click();URL.revokeObjectURL(a.href);
+});
+render();
+</script>
+</body>
+</html>
